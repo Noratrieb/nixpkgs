@@ -45,13 +45,19 @@ let
       settingsFormat.generate "caddy.json" cfg.settings
     else
       let
-        Caddyfile = pkgs.writeTextDir "Caddyfile" ''
-          {
-            ${cfg.globalConfig}
-          }
-          ${cfg.extraConfig}
-          ${concatMapStringsSep "\n" mkVHostConf virtualHosts}
-        '';
+        Caddyfile = pkgs.writeTextFile {
+          name = "Caddyfile";
+          text = ''
+            {
+              ${cfg.globalConfig}
+            }
+            ${cfg.extraConfig}
+            ${concatMapStringsSep "\n" mkVHostConf virtualHosts}
+          '';
+          checkPhase = ''
+            ${lib.getExe cfg.package} validate --adapter=caddyfile --config=$out
+          '';
+        };
 
         Caddyfile-formatted = pkgs.runCommand "Caddyfile-formatted" { } ''
           mkdir -p $out
